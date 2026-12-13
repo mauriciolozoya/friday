@@ -4,17 +4,19 @@ The `friday-chat` Supabase Edge Function is deployed with JWT verification enabl
 
 ## Current state
 
-- Function: `friday-chat`
-- Runtime: Supabase Edge Functions
-- Authentication: Supabase Auth user access token, checked again against Auth
-- Ownership: the function checks that the requested conversation belongs to the authenticated user
+- Function: `friday-chat` (version 3)
+- Authentication: Supabase gateway JWT verification plus server-side session validation with Supabase Auth
+- Ownership: the function verifies that the requested conversation belongs to the authenticated user
 - Persistence: user and assistant messages are written by the trusted backend
+- Abuse controls: atomic server-side limit of 10 requests per user per 10-minute window
+- Request controls: 12 KB body cap, 8,000-character user message cap, bounded conversation history, 1,000-token provider output cap, 30-second provider timeout
+- Browser access: only the production GitHub Pages origin is allowed by CORS
 - Provider protocol: OpenAI-compatible Chat Completions endpoint
-- Provider credentials: not configured yet; chat correctly returns HTTP 503 until configured
+- Provider credentials: not configured yet; chat returns HTTP 503 until a provider is added
 
 ## Add a provider later
 
-In Supabase Dashboard, open **Edge Functions → Secrets** for project `tmdedaqgkwxeontnnkac` and add these secrets directly there. Never paste API keys into GitHub, frontend code, or this chat.
+In Supabase Dashboard, open **Edge Functions → Secrets** for the project and add these secrets directly there. Never paste API keys into GitHub, frontend code, or this chat.
 
 | Secret | Purpose | Example format |
 |---|---|---|
@@ -35,11 +37,11 @@ Authenticated browser request:
 }
 ```
 
-The backend ignores any client-supplied user identity, validates the access token with Supabase Auth, verifies conversation ownership, limits input to 8,000 characters, retrieves the latest 20 messages, and stores the response. Provider errors are returned as safe, generic messages.
+The backend ignores any client-supplied user identity, validates the access token, verifies conversation ownership, limits request size and per-user frequency, bounds history, and stores the response. Provider errors are returned as safe, generic messages.
 
-## Not yet complete
+## Remaining work
 
 - No provider account or key has been configured.
 - No live end-to-end chat test has been run with a real user.
 - The frontend branch is not published; the draft pull request remains unmerged.
-- Rate limiting and usage quotas beyond input length still need a dedicated implementation before exposing the app broadly.
+- Multi-provider routing, streaming, usage/cost accounting and independent security testing remain future work.
