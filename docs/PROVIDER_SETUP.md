@@ -50,9 +50,9 @@ Set these secrets in Supabase Edge Function Secrets only after you create a Gemi
 |---|---|
 | `AI_PROVIDER` | Set to `gemini` |
 | `GEMINI_API_KEY` | Gemini API key |
-| `GEMINI_MODEL` | Exact free-tier model identifier shown in AI Studio |
+| `GEMINI_MODEL` | Must be exactly `gemini-3.8-flash` while that model remains on the free tier |
 
-The adapter calls Google's native `generateContent` endpoint and sends the key in the `x-goog-api-key` header. The key remains server-side.
+The adapter calls Google's native `generateContent` endpoint and sends the key in the `x-goog-api-key` header. The key remains server-side. The Edge Function rejects any other Gemini model identifier to avoid accidentally selecting a paid model. The provider defaults to `disabled`; OpenAI requires the additional explicit `AI_OPENAI_FREE_CREDITS_VERIFIED=true` server secret as well as `AI_PROVIDER=openai`. Do not set that flag unless free credits are confirmed and auto-recharge is disabled.
 
 ### OpenAI-compatible adapter (disabled unless separately verified $0 access)
 
