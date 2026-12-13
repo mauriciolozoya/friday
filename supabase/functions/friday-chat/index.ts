@@ -89,7 +89,11 @@ Deno.serve(async (req: Request) => {
 
   let payload: { conversation_id?: number; message?: string };
   try {
-    payload = JSON.parse(rawBody);
+    const parsed = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "El cuerpo de la solicitud debe ser un objeto JSON." }, 400);
+    }
+    payload = parsed;
   } catch {
     return json({ error: "Solicitud JSON no válida." }, 400);
   }
@@ -114,7 +118,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: "No fue posible validar la sesión. Inténtalo de nuevo." }, 502);
   }
   if (!authRes.ok) return json({ error: "Sesión no válida. Inicia sesión de nuevo." }, 401);
-  const user = await authRes.json();
+  let user: { id?: string };
+  try {
+    user = await authRes.json();
+  } catch {
+    return json({ error: "La respuesta de autenticación no fue válida." }, 502);
+  }
   if (!user?.id) return json({ error: "No se pudo validar la sesión." }, 401);
 
   const headers = adminHeaders(secretKey);
@@ -123,10 +132,23 @@ Deno.serve(async (req: Request) => {
     { headers, signal: AbortSignal.timeout(10000) },
   );
   if (!ownerRes.ok) return json({ error: "No se pudo comprobar la conversación." }, 500);
-  const owned = await ownerRes.json();
+  let owned: Array<{ id: number; title: string }>;
+  try {
+    owned = await ownerRes.json();
+  } catch {
+    return json({ error: "La respuesta de propiedad no fue válida." }, 502);
+  }
   if (!Array.isArray(owned) || owned.length !== 1) {
     return json({ error: "Conversación no encontrada." }, 404);
   }
+
+  const aiKey = Deno.env.get("AI_API_KEY");
+  const model = Deno.env.get("AI_MODEL");
+  const baseUrl = (Deno.env.get("AI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
+  if (!aiKey || !model) {
+    return json({ error: "El motor de IA todavía no está configurado. Falta conectar un proveedor y su clave API." }, 503);
+  }
+  if (!/^https:\/\//i.test(baseUrl)) return json({ error: "La dirección del proveedor no es válida." }, 503);
 
   // Atomic server-side rate limit: 10 requests per user per 10-minute window.
   const limitRes = await fetch(`${projectUrl}/rest/v1/rpc/consume_ai_rate_limit`, {
@@ -144,24 +166,23 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Alcanzaste el límite temporal de mensajes. Inténtalo en unos minutos." }, 429);
   }
 
-  const aiKey = Deno.env.get("AI_API_KEY");
-  const model = Deno.env.get("AI_MODEL");
-  const baseUrl = (Deno.env.get("AI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
-  if (!aiKey || !model) {
-    return json({ error: "El motor de IA todavía no está configurado. Falta conectar un proveedor y su clave API." }, 503);
-  }
-  if (!/^https:\/\//i.test(baseUrl)) return json({ error: "La dirección del proveedor no es válida." }, 503);
-
   const historyRes = await fetch(
     `${projectUrl}/rest/v1/messages?conversation_id=eq.${conversationId}&select=role,content&order=created_at.desc&limit=12`,
     { headers, signal: AbortSignal.timeout(10000) },
   );
   if (!historyRes.ok) return json({ error: "No se pudo cargar el historial." }, 500);
-  const history = (await historyRes.json()).reverse()
-    .filter((m: { role: string; content: string }) => ["user", "assistant"].includes(m.role))
-    .map((m: { role: string; content: string }) => ({
+  let historyData: Array<{ role: string; content: string }>;
+  try {
+    historyData = await historyRes.json();
+  } catch {
+    return json({ error: "El historial devuelto no es válido." }, 502);
+  }
+  if (!Array.isArray(historyData)) return json({ error: "El historial devuelto no es válido." }, 502);
+  const history = historyData.reverse()
+    .filter((m) => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
+    .map((m) => ({
       role: m.role,
-      content: String(m.content).slice(0, 4000),
+      content: m.content.slice(0, 4000),
     }));
   // Bound total prompt history to avoid unexpectedly large provider requests.
   let budget = 24000;
