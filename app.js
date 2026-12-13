@@ -199,10 +199,13 @@ async function loadChats() {
 
 async function loadMemories() {
   if (!currentSession) return;
+  const epoch = sessionEpoch;
+  const userId = currentSession.user.id;
   const { data, error } = await db.from("personal_memories")
     .select("id,category,content,updated_at")
     .order("updated_at", { ascending: false })
     .limit(100);
+  if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
   if (error) {
     $("memoryStatus").textContent = "No se pudieron cargar los recuerdos: " + error.message;
     return;
@@ -221,26 +224,27 @@ async function loadMemories() {
     edit.textContent = "Editar";
     edit.addEventListener("click", async () => {
       const revised = window.prompt("Editar recuerdo", memory.content);
-      if (revised === null || !revised.trim()) return;
+      if (revised === null || !revised.trim() || epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       const { error: editError } = await db.from("personal_memories").update({ content: revised.trim(), updated_at: new Date().toISOString() }).eq("id", memory.id);
       if (editError) {
         $("memoryStatus").textContent = "No se pudo editar: " + editError.message;
         return;
       }
-      await loadMemories();
+      if (epoch === sessionEpoch && currentSession?.user?.id === userId) await loadMemories();
     });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "Eliminar";
     remove.addEventListener("click", async () => {
       remove.disabled = true;
+      if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       const { error: deleteError } = await db.from("personal_memories").delete().eq("id", memory.id);
       if (deleteError) {
         $("memoryStatus").textContent = "No se pudo eliminar el recuerdo: " + deleteError.message;
         remove.disabled = false;
         return;
       }
-      await loadMemories();
+      if (epoch === sessionEpoch && currentSession?.user?.id === userId) await loadMemories();
     });
     item.append(heading, body, document.createElement("br"), edit, remove);
     root.append(item);
@@ -278,11 +282,14 @@ $("memoryForm").addEventListener("submit", async (event) => {
 
 async function loadApprovals() {
   if (!currentSession) return;
+  const epoch = sessionEpoch;
+  const userId = currentSession.user.id;
   const { data, error } = await db.from("action_approvals")
     .select("id,action_type,target,summary,details,status,created_at,expires_at")
     .eq("status", "pending")
     .order("created_at", { ascending: false })
     .limit(30);
+  if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
   if (error) {
     $("approvalStatus").textContent = "No se pudieron cargar las autorizaciones: " + error.message;
     return;
@@ -306,6 +313,7 @@ async function loadApprovals() {
     reject.type = "button";
     reject.textContent = "Rechazar";
     const respond = async (decision, button) => {
+      if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       approve.disabled = true;
       reject.disabled = true;
       const { data: accepted, error: responseError } = await db.rpc("respond_to_action_approval", {
@@ -318,7 +326,7 @@ async function loadApprovals() {
         reject.disabled = false;
         return;
       }
-      await loadApprovals();
+      if (epoch === sessionEpoch && currentSession?.user?.id === userId) await loadApprovals();
     };
     approve.addEventListener("click", () => respond("approved", approve));
     reject.addEventListener("click", () => respond("rejected", reject));
