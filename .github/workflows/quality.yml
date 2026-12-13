@@ -1,0 +1,21 @@
+name: Foundation quality checks
+on:
+  push:
+    branches: [friday-foundation]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check frontend JavaScript syntax
+        run: node --check app.js
+      - name: Check project structure and security invariants
+        run: node scripts/smoke-check.mjs
