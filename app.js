@@ -224,7 +224,7 @@ async function loadMemories() {
       }
       await loadMemories();
     });
-    item.append(heading, body, document.createElement("br"), remove);
+    item.append(heading, body, document.createElement("br"), edit, remove);
     root.append(item);
   }
   $("memoryStatus").textContent = (data || []).length + " recuerdos guardados. Solo tu cuenta puede consultarlos o modificarlos.";
