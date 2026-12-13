@@ -198,7 +198,7 @@ Deno.serve(async (req: Request) => {
     "Prioriza seguridad, privacidad y consentimiento. Nunca solicites contraseñas, claves API ni secretos por el chat.",
     "Sé concisa sin omitir advertencias importantes. Haz una pregunta concreta solo cuando falte un dato esencial.",
     "No afirmes que eres un sistema multiagente, que ejecutaste herramientas o que completaste tareas externas si no ocurrió realmente."
-  ].join("\\n");
+  ].join("\n");
   const chatMessages = [
     { role: "system", content: systemPrompt },
     ...boundedHistory,
