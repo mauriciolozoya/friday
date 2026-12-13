@@ -1,20 +1,271 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
-const db=createClient("https://tmdedaqgkwxeontnnkac.supabase.co","sb_publishable_KagBYZuYHH9azooKO5K1dg_Ei2tyiIb");
-let activeConversation=null,currentSession=null,busy=false;
-const $=id=>document.getElementById(id);
-const notice=(s,k="hint")=>{$("notice").textContent=s;$("notice").className=k};
-const authNotice=(s,k="hint")=>{$("authMsg").textContent=s;$("authMsg").className=k};
-function sync(session){currentSession=session;const ok=!!session;$("auth").classList.toggle("hidden",ok);$("account").classList.toggle("hidden",!ok);$("who").textContent=session?.user?.email||"";$("status").textContent=ok?"CUENTA ACTIVA":"ACCESO DISPONIBLE";$("state").textContent=ok?"SESIÓN AUTENTICADA":"SISTEMA PREPARADO";syncComposer()}
-function syncComposer(){$("prompt").disabled=!currentSession||!activeConversation||busy;$("send").disabled=!currentSession||!activeConversation||busy}
-async function loadChats(){if(!currentSession)return;const{data,error}=await db.from("conversations").select("id,title").order("created_at",{ascending:false}).limit(20);if(error){notice("No se pudieron cargar conversaciones: "+error.message,"error");return}const root=$("chats");root.replaceChildren();for(const c of data||[]){const b=document.createElement("button");b.type="button";b.textContent=c.title||"Conversación";b.addEventListener("click",()=>openChat(c.id));root.append(b)}}
-async function refresh(){const{data,error}=await db.auth.getSession();if(error){authNotice("No se pudo comprobar la sesión: "+error.message,"error");return}sync(data.session);if(data.session)await loadChats()}
-async function openChat(id){if(!currentSession)return;activeConversation=id;busy=true;syncComposer();const{data,error}=await db.from("messages").select("role,content").eq("conversation_id",id).order("created_at");busy=false;syncComposer();if(error){notice("No se pudo abrir la conversación: "+error.message,"error");return}const root=$("messages");root.replaceChildren();for(const m of data||[]){const el=document.createElement("div");el.className="bubble"+(m.role==="user"?" user":"");el.textContent=m.content;root.append(el)}root.scrollTop=root.scrollHeight;await loadChats();notice("Conversación lista.")}
-async function functionError(error){if(error?.context?.clone){try{const body=await error.context.clone().json();if(body?.error)return body.error}catch{}}return error?.message||"No se pudo completar la solicitud."}
-$("authForm").addEventListener("submit",async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)authNotice(error.message,"error");else{authNotice("Sesión iniciada.","good");await refresh()}});
-$("signup").addEventListener("click",async()=>{const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<8){authNotice("Introduce correo y contraseña de al menos 8 caracteres.","error");return}$("signup").disabled=true;try{const{data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:"https://mauriciolozoya.github.io/friday/"}});if(error)throw error;if(data.session){authNotice("Cuenta creada.","good");await refresh()}else authNotice("Cuenta creada. Revisa tu correo para confirmar la dirección.","good")}catch(e){authNotice(e.message||"No se pudo crear la cuenta.","error")}finally{$("signup").disabled=false}});
-$("logout").addEventListener("click",async()=>{const{error}=await db.auth.signOut();if(error){notice(error.message,"error");return}activeConversation=null;$("messages").replaceChildren();$("chats").replaceChildren();sync(null);notice("Sesión cerrada.")});
-$("newchat").addEventListener("click",async()=>{if(!currentSession)return;$("newchat").disabled=true;try{const{data:u,error:ue}=await db.auth.getUser();if(ue||!u.user)throw ue||new Error("Inicia sesión de nuevo.");const{data,error}=await db.from("conversations").insert({user_id:u.user.id,title:"Nueva conversación"}).select("id").single();if(error)throw error;await openChat(data.id)}catch(e){notice("No se pudo crear la conversación: "+e.message,"error")}finally{$("newchat").disabled=!currentSession}});
-$("composer").addEventListener("submit",async e=>{e.preventDefault();const message=$("prompt").value.trim(),id=activeConversation;if(!message||!id||!currentSession)return;busy=true;syncComposer();notice("F.R.I.D.A.Y. está procesando…");try{const{data,error}=await db.functions.invoke("friday-chat",{body:{conversation_id:id,message}});if(error)throw new Error(await functionError(error));if(data?.error)throw new Error(data.error);if(id!==activeConversation)return;$("prompt").value="";await openChat(id);notice("Respuesta recibida.")}catch(e){notice(e.message||"No se pudo completar la solicitud.","error")}finally{busy=false;syncComposer();if(currentSession)$("prompt").focus()}});
-db.auth.onAuthStateChange((_event,session)=>{sync(session)});
+
+const db = createClient(
+  "https://tmdedaqgkwxeontnnkac.supabase.co",
+  "sb_publishable_KagBYZuYHH9azooKO5K1dg_Ei2tyiIb",
+);
+
+let activeConversation = null;
+let currentSession = null;
+let sessionEpoch = 0;
+let busy = false;
+
+const $ = (id) => document.getElementById(id);
+const notice = (message, kind = "hint") => {
+  $("notice").textContent = message;
+  $("notice").className = kind;
+};
+const authNotice = (message, kind = "hint") => {
+  $("authMsg").textContent = message;
+  $("authMsg").className = kind;
+};
+
+function clearPrivateView() {
+  activeConversation = null;
+  $("messages").replaceChildren();
+  $("chats").replaceChildren();
+}
+
+function sync(session) {
+  const previousUserId = currentSession?.user?.id ?? null;
+  const nextUserId = session?.user?.id ?? null;
+  if (previousUserId !== nextUserId) {
+    sessionEpoch += 1;
+    clearPrivateView();
+  }
+
+  currentSession = session;
+  const authenticated = Boolean(session);
+  $("auth").classList.toggle("hidden", authenticated);
+  $("account").classList.toggle("hidden", !authenticated);
+  $("who").textContent = session?.user?.email || "";
+  $("status").textContent = authenticated ? "CUENTA ACTIVA" : "ACCESO DISPONIBLE";
+  $("state").textContent = authenticated ? "SESIÓN AUTENTICADA" : "SISTEMA PREPARADO";
+  if (!authenticated) notice("Inicia sesión y selecciona o crea una conversación para habilitar el chat.");
+  syncComposer();
+}
+
+function syncComposer() {
+  const enabled = Boolean(currentSession && activeConversation && !busy);
+  $("prompt").disabled = !enabled;
+  $("send").disabled = !enabled;
+}
+
+async function loadChats() {
+  if (!currentSession) return;
+  const epoch = sessionEpoch;
+  const userId = currentSession.user.id;
+  const { data, error } = await db
+    .from("conversations")
+    .select("id,title")
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
+  if (error) {
+    notice("No se pudieron cargar conversaciones: " + error.message, "error");
+    return;
+  }
+
+  const root = $("chats");
+  root.replaceChildren();
+  for (const conversation of data || []) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = conversation.title || "Conversación";
+    button.addEventListener("click", () => openChat(conversation.id));
+    root.append(button);
+  }
+}
+
+async function refresh() {
+  const { data, error } = await db.auth.getSession();
+  if (error) {
+    authNotice("No se pudo comprobar la sesión: " + error.message, "error");
+    return;
+  }
+  sync(data.session);
+  if (data.session) await loadChats();
+}
+
+async function openChat(id) {
+  if (!currentSession) return;
+  const epoch = sessionEpoch;
+  activeConversation = id;
+  busy = true;
+  syncComposer();
+
+  try {
+    const { data, error } = await db
+      .from("messages")
+      .select("role,content")
+      .eq("conversation_id", id)
+      .order("created_at", { ascending: true });
+
+    if (epoch !== sessionEpoch || activeConversation !== id) return;
+    if (error) {
+      notice("No se pudo abrir la conversación: " + error.message, "error");
+      return;
+    }
+
+    const root = $("messages");
+    root.replaceChildren();
+    for (const message of data || []) {
+      const element = document.createElement("div");
+      element.className = "bubble" + (message.role === "user" ? " user" : "");
+      element.textContent = message.content;
+      root.append(element);
+    }
+    root.scrollTop = root.scrollHeight;
+    await loadChats();
+    notice("Conversación lista.");
+  } finally {
+    if (epoch === sessionEpoch) {
+      busy = false;
+      syncComposer();
+    }
+  }
+}
+
+async function functionError(error) {
+  if (error?.context?.clone) {
+    try {
+      const body = await error.context.clone().json();
+      if (body?.error) return body.error;
+    } catch {
+      // Fall through to the SDK's safe message.
+    }
+  }
+  return error?.message || "No se pudo completar la solicitud.";
+}
+
+$("authForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submit = $("authForm").querySelector('button[type="submit"],button:not([type])');
+  submit.disabled = true;
+  try {
+    const { error } = await db.auth.signInWithPassword({
+      email: $("email").value.trim(),
+      password: $("password").value,
+    });
+    if (error) throw error;
+    authNotice("Sesión iniciada.", "good");
+    await refresh();
+  } catch (error) {
+    authNotice(error.message || "No se pudo iniciar sesión.", "error");
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$("signup").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if (!email || password.length < 8) {
+    authNotice("Introduce correo y contraseña de al menos 8 caracteres.", "error");
+    return;
+  }
+
+  $("signup").disabled = true;
+  try {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: "https://mauriciolozoya.github.io/friday/" },
+    });
+    if (error) throw error;
+    if (data.session) {
+      authNotice("Cuenta creada.", "good");
+      await refresh();
+    } else {
+      authNotice("Cuenta creada. Revisa tu correo para confirmar la dirección.", "good");
+    }
+  } catch (error) {
+    authNotice(error.message || "No se pudo crear la cuenta.", "error");
+  } finally {
+    $("signup").disabled = false;
+  }
+});
+
+$("logout").addEventListener("click", async () => {
+  $("logout").disabled = true;
+  try {
+    const { error } = await db.auth.signOut();
+    if (error) throw error;
+    sync(null);
+    notice("Sesión cerrada.");
+  } catch (error) {
+    notice(error.message || "No se pudo cerrar la sesión.", "error");
+  } finally {
+    $("logout").disabled = false;
+  }
+});
+
+$("newchat").addEventListener("click", async () => {
+  if (!currentSession) return;
+  $("newchat").disabled = true;
+  try {
+    const { data: userData, error: userError } = await db.auth.getUser();
+    if (userError || !userData.user) throw userError || new Error("Inicia sesión de nuevo.");
+
+    const { data, error } = await db
+      .from("conversations")
+      .insert({ user_id: userData.user.id, title: "Nueva conversación" })
+      .select("id")
+      .single();
+    if (error) throw error;
+    await openChat(data.id);
+  } catch (error) {
+    notice("No se pudo crear la conversación: " + (error.message || "Error desconocido."), "error");
+  } finally {
+    $("newchat").disabled = !currentSession;
+  }
+});
+
+$("composer").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = $("prompt").value.trim();
+  const conversationId = activeConversation;
+  const epoch = sessionEpoch;
+  if (!message || !conversationId || !currentSession || busy) return;
+
+  busy = true;
+  syncComposer();
+  notice("F.R.I.D.A.Y. está procesando…");
+
+  try {
+    const { data, error } = await db.functions.invoke("friday-chat", {
+      body: { conversation_id: conversationId, message },
+    });
+    if (error) throw new Error(await functionError(error));
+    if (data?.error) throw new Error(data.error);
+    if (epoch !== sessionEpoch || conversationId !== activeConversation) return;
+
+    $("prompt").value = "";
+    busy = false;
+    await openChat(conversationId);
+    notice("Respuesta recibida.");
+  } catch (error) {
+    if (epoch === sessionEpoch) notice(error.message || "No se pudo completar la solicitud.", "error");
+  } finally {
+    if (epoch === sessionEpoch) {
+      busy = false;
+      syncComposer();
+      if (currentSession) $("prompt").focus();
+    }
+  }
+});
+
+// Keep auth callbacks synchronous: no network work inside onAuthStateChange.
+db.auth.onAuthStateChange((_event, session) => {
+  sync(session);
+});
+
 void refresh();
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>notice("No se pudo activar el modo instalable sin conexión.","error")));
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(() => notice("No se pudo activar el modo instalable sin conexión.", "error"));
+  });
+}
