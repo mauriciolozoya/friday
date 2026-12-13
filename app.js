@@ -31,6 +31,7 @@ function sync(session) {
   const nextUserId = session?.user?.id ?? null;
   if (previousUserId !== nextUserId) {
     sessionEpoch += 1;
+    busy = false;
     clearPrivateView();
   }
 
