@@ -142,13 +142,22 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Conversación no encontrada." }, 404);
   }
 
-  const aiKey = Deno.env.get("AI_API_KEY");
-  const model = Deno.env.get("AI_MODEL");
+  // Provider selection is explicit. Gemini is the first verified $0 API path;
+  // OpenAI-compatible providers remain disabled unless their own API access is funded by verified free credits.
+  const provider = (Deno.env.get("AI_PROVIDER") || "openai").toLowerCase();
+  const isGemini = provider === "gemini";
+  if (!isGemini && provider !== "openai") {
+    return json({ error: "El proveedor seleccionado no está habilitado en esta versión." }, 503);
+  }
+  const aiKey = Deno.env.get(isGemini ? "GEMINI_API_KEY" : "AI_API_KEY");
+  const model = Deno.env.get(isGemini ? "GEMINI_MODEL" : "AI_MODEL");
   const baseUrl = (Deno.env.get("AI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
   if (!aiKey || !model) {
-    return json({ error: "El motor de IA todavía no está configurado. Falta conectar un proveedor y su clave API." }, 503);
+    return json({ error: "El motor de IA todavía no está configurado. Falta conectar un proveedor autorizado." }, 503);
   }
-  if (!/^https:\/\//i.test(baseUrl)) return json({ error: "La dirección del proveedor no es válida." }, 503);
+  if (!isGemini && !/^https:\/\//i.test(baseUrl)) {
+    return json({ error: "La dirección del proveedor no es válida." }, 503);
+  }
 
   // Atomic server-side rate limit: 10 requests per user per 10-minute window.
   const limitRes = await fetch(`${projectUrl}/rest/v1/rpc/consume_ai_rate_limit`, {
@@ -205,41 +214,88 @@ Deno.serve(async (req: Request) => {
     { role: "user", content: message },
   ];
 
-  let aiRes: Response;
-  try {
-    aiRes = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: chatMessages,
-        temperature: 0.4,
-        max_tokens: 1000,
-      }),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch {
-    return json({ error: "No fue posible conectar con el proveedor de IA. Inténtalo de nuevo." }, 502);
-  }
-  if (!aiRes.ok) {
-    const status = aiRes.status === 429 ? 429 : 502;
-    return json({
-      error: status === 429
-        ? "El proveedor alcanzó su límite temporal. Inténtalo más tarde."
-        : "El proveedor de IA rechazó la solicitud. Revisa la configuración del proveedor.",
-    }, status);
+  let answer: string;
+  if (isGemini) {
+    const contents = [
+      ...boundedHistory.map((item) => ({
+        role: item.role === "assistant" ? "model" : "user",
+        parts: [{ text: item.content }],
+      })),
+      { role: "user", parts: [{ text: message }] },
+    ];
+    let geminiRes: Response;
+    try {
+      geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": aiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: 1000 },
+          }),
+          signal: AbortSignal.timeout(30000),
+        },
+      );
+    } catch {
+      return json({ error: "No fue posible conectar con Gemini. Inténtalo de nuevo." }, 502);
+    }
+    if (!geminiRes.ok) {
+      return json({
+        error: geminiRes.status === 429
+          ? "Gemini alcanzó su límite gratuito temporal. Inténtalo más tarde."
+          : "Gemini rechazó la solicitud. Revisa el modelo y la configuración.",
+      }, geminiRes.status === 429 ? 429 : 502);
+    }
+    let result: any;
+    try {
+      result = await geminiRes.json();
+    } catch {
+      return json({ error: "Gemini devolvió una respuesta no válida." }, 502);
+    }
+    answer = result?.candidates?.[0]?.content?.parts
+      ?.map((part: { text?: string }) => typeof part.text === "string" ? part.text : "")
+      .join("")
+      .trim();
+  } else {
+    let aiRes: Response;
+    try {
+      aiRes = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages: chatMessages,
+          temperature: 0.4,
+          max_tokens: 1000,
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch {
+      return json({ error: "No fue posible conectar con el proveedor de IA. Inténtalo de nuevo." }, 502);
+    }
+    if (!aiRes.ok) {
+      const status = aiRes.status === 429 ? 429 : 502;
+      return json({
+        error: status === 429
+          ? "El proveedor alcanzó su límite temporal. Inténtalo más tarde."
+          : "El proveedor de IA rechazó la solicitud. Revisa la configuración del proveedor.",
+      }, status);
+    }
+    let completion: any;
+    try {
+      completion = await aiRes.json();
+    } catch {
+      return json({ error: "El proveedor devolvió una respuesta no válida." }, 502);
+    }
+    answer = completion?.choices?.[0]?.message?.content;
   }
 
-  let completion: any;
-  try {
-    completion = await aiRes.json();
-  } catch {
-    return json({ error: "El proveedor devolvió una respuesta no válida." }, 502);
-  }
-  const answer = completion?.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim() || answer.length > 20000) {
     return json({ error: "El proveedor no devolvió una respuesta válida o superó el tamaño permitido." }, 502);
   }
+
 
   const insertRes = await fetch(`${projectUrl}/rest/v1/messages`, {
     method: "POST",
@@ -262,5 +318,5 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(10000),
     }).catch(() => undefined);
   }
-  return json({ ok: true, answer: answer.trim(), model });
+  return json({ ok: true, answer: answer.trim(), model, provider });
 });
