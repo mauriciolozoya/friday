@@ -10,7 +10,7 @@ Deliver an installable iPhone PWA with private conversations, a secure AI gatewa
 - Frontend shell, email sign-up/sign-in, conversation list, PWA manifest and service worker exist; app logic is an external module under a CSP that disallows inline scripts.
 - Supabase Edge Function `friday-chat` version 4 is deployed with JWT verification enabled.
 - Function validates the caller session and conversation ownership, enforces request/body limits, bounds history and output, applies an atomic per-user limit (10 requests / 10 minutes), uses timeouts, and stores messages through a trusted server path.
-- Provider secrets are not configured; real AI chat returns a clear 503 until a provider is connected.
+- A Spanish-first system instruction defines F.R.I.D.A.Y.'s identity, evidence discipline and capability boundaries.\n- Automated CI checks frontend syntax and key application/security invariants; CodeQL analyzes JavaScript/TypeScript.\n- Provider secrets are not configured; real AI chat returns a clear 503 until a provider is connected.
 
 ## Architecture
 1. **Client/PWA:** static GitHub Pages app. Only Supabase publishable key is client-side.
@@ -23,7 +23,7 @@ Deliver an installable iPhone PWA with private conversations, a secure AI gatewa
 
 ## Acceptance tests
 - Two real test accounts cannot read/write each other's conversations.
-- Sign-up, email confirmation, sign-in, sign-out and session restoration work.
+- Automated static checks validate frontend syntax, PWA assets, UI hooks and security invariants.\n- Sign-up, email confirmation, sign-in, sign-out and session restoration work.
 - A signed-in user can send a message, receive an AI response and reload history.
 - Rate limiting rejects the 11th request within the same 10-minute window.
 - No provider or Supabase secret appears in frontend assets or Git history.
