@@ -20,7 +20,7 @@ assert.match(app,/from\("personal_memories"\)/);
 assert.match(app,/function loadMemories\(\)/);
 assert.match(app,/sensitivity: "normal"/);
 assert.match(app,/memoryList/);
-assert.match(app,/window\\.prompt\\("Editar recuerdo"/);
+assert.match(app,/window\.prompt\("Editar recuerdo"/);
 assert.match(app,/personal_memories.*update/);
 assert.match(app,/SpeechRecognition \|\| window\.webkitSpeechRecognition/);
 assert.match(app,/recognition\.continuous = true/);
