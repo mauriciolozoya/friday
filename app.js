@@ -150,6 +150,7 @@ function sync(session) {
   const authenticated = Boolean(session);
   $("auth").classList.toggle("hidden", authenticated);
   $("account").classList.toggle("hidden", !authenticated);
+  $("memoryCard").classList.toggle("hidden", !authenticated);
   $("who").textContent = session?.user?.email || "";
   $("status").textContent = authenticated ? "CUENTA ACTIVA" : "ACCESO DISPONIBLE";
   $("state").textContent = authenticated ? "SESIÓN AUTENTICADA" : "SISTEMA PREPARADO";
@@ -190,6 +191,72 @@ async function loadChats() {
   }
 }
 
+
+async function loadMemories() {
+  if (!currentSession) return;
+  const { data, error } = await db.from("personal_memories")
+    .select("id,category,content,updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  if (error) {
+    $("memoryStatus").textContent = "No se pudieron cargar los recuerdos: " + error.message;
+    return;
+  }
+  const root = $("memoryList");
+  root.replaceChildren();
+  for (const memory of data || []) {
+    const item = document.createElement("div");
+    item.className = "bubble";
+    const heading = document.createElement("strong");
+    heading.textContent = memory.category + ": ";
+    const body = document.createElement("span");
+    body.textContent = memory.content;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Eliminar";
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      const { error: deleteError } = await db.from("personal_memories").delete().eq("id", memory.id);
+      if (deleteError) {
+        $("memoryStatus").textContent = "No se pudo eliminar el recuerdo: " + deleteError.message;
+        remove.disabled = false;
+        return;
+      }
+      await loadMemories();
+    });
+    item.append(heading, body, document.createElement("br"), remove);
+    root.append(item);
+  }
+  $("memoryStatus").textContent = (data || []).length + " recuerdos guardados. Solo tu cuenta puede consultarlos o modificarlos.";
+}
+
+$("memoryForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentSession) return;
+  $("saveMemory").disabled = true;
+  const { data: userData, error: userError } = await db.auth.getUser();
+  if (userError || !userData.user) {
+    $("memoryStatus").textContent = "La sesión no está disponible. Inicia sesión de nuevo.";
+    $("saveMemory").disabled = false;
+    return;
+  }
+  const { error } = await db.from("personal_memories").insert({
+    user_id: userData.user.id,
+    category: $("memoryCategory").value.trim(),
+    content: $("memoryContent").value.trim(),
+    source_type: "manual",
+    sensitivity: "normal",
+  });
+  if (error) {
+    $("memoryStatus").textContent = "No se pudo guardar: " + error.message;
+  } else {
+    $("memoryContent").value = "";
+    $("memoryStatus").textContent = "Recuerdo guardado.";
+    await loadMemories();
+  }
+  $("saveMemory").disabled = false;
+});
+
 async function refresh() {
   const { data, error } = await db.auth.getSession();
   if (error) {
@@ -197,7 +264,7 @@ async function refresh() {
     return;
   }
   sync(data.session);
-  if (data.session) await loadChats();
+  if (data.session) { await loadChats(); await loadMemories(); }
 }
 
 async function openChat(id) {
