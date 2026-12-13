@@ -137,6 +137,8 @@ function clearPrivateView() {
   activeConversation = null;
   $("messages").replaceChildren();
   $("chats").replaceChildren();
+  if ($("memoryList")) $("memoryList").replaceChildren();
+  if ($("memoryStatus")) $("memoryStatus").textContent = "Inicia sesión para consultar tus recuerdos.";
 }
 
 function sync(session) {
