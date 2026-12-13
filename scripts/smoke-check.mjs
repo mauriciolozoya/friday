@@ -8,6 +8,9 @@ const timestampMigration=read("../supabase/migrations/20261213040640_add_message
 
 for(const id of ["authForm","email","password","signup","account","newchat","chats","messages","composer","prompt","send","notice"])assert.match(html,new RegExp('id="'+id+'"'),"Missing UI element: "+id);
 assert.match(html,/Content-Security-Policy/);
+assert.match(html,/Gemini<small>Adaptador listo<\/small>/);
+assert.match(html,/Claude<small>API de pago<\/small>/);
+assert.match(html,/DeepSeek<small>API de pago<\/small>/);
 assert.match(html,/<script type="module" src="\.\/app\.js"><\/script>/);
 assert.doesNotMatch(html,/<script(?! type="module")/i,"Unexpected inline/classic script");
 assert.match(app,/onAuthStateChange/);
