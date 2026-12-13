@@ -9,8 +9,119 @@ let activeConversation = null;
 let currentSession = null;
 let sessionEpoch = 0;
 let busy = false;
+let voiceReplies = true;
+let recognition = null;
+let listening = false;
+let wakeArmed = false;
 
 const $ = (id) => document.getElementById(id);
+
+function speakText(text) {
+  if (!voiceReplies || !("speechSynthesis" in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "es-MX";
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = voices.find((voice) => /female|woman|sofia|paulina|monica|lucia|sabina/i.test(voice.name) && /^es(-MX|-US)?/i.test(voice.lang))
+    || voices.find((voice) => /^es-MX/i.test(voice.lang))
+    || voices.find((voice) => /^es/i.test(voice.lang));
+  if (preferred) utterance.voice = preferred;
+  utterance.rate = 1.02;
+  utterance.pitch = 1.04;
+  window.speechSynthesis.speak(utterance);
+}
+function submitVoiceCommand(command) {
+  const clean = command.trim();
+  if (!clean) return;
+  $("prompt").value = clean;
+  if (!currentSession || !activeConversation) {
+    $("voiceStatus").textContent = "Te escuché. Inicia sesión y abre una conversación para responder.";
+    return;
+  }
+  $("composer").requestSubmit();
+}
+function stopListening() {
+  listening = false;
+  wakeArmed = false;
+  if (recognition) {
+    recognition.onend = null;
+    recognition.stop();
+    recognition = null;
+  }
+  $("listen").disabled = false;
+  $("stopListen").disabled = true;
+  $("voiceStatus").textContent = "Escucha desactivada.";
+}
+function startListening() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    $("voiceStatus").textContent = "Este navegador no ofrece reconocimiento de voz. Usa el dictado del teclado o un navegador compatible.";
+    return;
+  }
+  if (listening) return;
+  recognition = new SpeechRecognition();
+  recognition.lang = "es-MX";
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.onresult = (event) => {
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      if (!event.results[i].isFinal) continue;
+      const transcript = event.results[i][0].transcript.trim();
+      const normalized = transcript.toLocaleLowerCase("es-MX").replace(/[.!?,]/g, " ");
+      const wake = normalized.match(/\b(f r i d a y|friday|fraid[eé]i)\b/i);
+      if (wake) {
+        const command = normalized.slice((wake.index ?? 0) + wake[0].length).trim();
+        if (command) {
+          wakeArmed = false;
+          submitVoiceCommand(command);
+        } else {
+          wakeArmed = true;
+          $("voiceStatus").textContent = "F.R.I.D.A.Y. está escuchando. Di tu instrucción.";
+        }
+      } else if (wakeArmed) {
+        wakeArmed = false;
+        submitVoiceCommand(transcript);
+      }
+    }
+  };
+  recognition.onerror = (event) => {
+    $("voiceStatus").textContent = event.error === "not-allowed"
+      ? "Permiso de micrófono denegado. Habilítalo en los ajustes del navegador."
+      : "El reconocimiento de voz se interrumpió: " + event.error;
+  };
+  recognition.onend = () => {
+    if (listening && document.visibilityState === "visible") {
+      try { recognition.start(); } catch { /* Browser may still be shutting down. */ }
+    } else if (listening) {
+      $("voiceStatus").textContent = "La página está en segundo plano; la escucha quedó suspendida.";
+    }
+  };
+  listening = true;
+  $("listen").disabled = true;
+  $("stopListen").disabled = false;
+  $("voiceStatus").textContent = "Escucha activa en primer plano. Di «F.R.I.D.A.Y.» y después tu instrucción.";
+  try { recognition.start(); } catch (error) {
+    listening = false;
+    $("listen").disabled = false;
+    $("stopListen").disabled = true;
+    $("voiceStatus").textContent = "No se pudo iniciar el micrófono: " + error.message;
+  }
+}
+$("listen").addEventListener("click", startListening);
+$("stopListen").addEventListener("click", stopListening);
+$("voiceToggle").addEventListener("click", () => {
+  voiceReplies = !voiceReplies;
+  $("voiceToggle").textContent = "Voz: " + (voiceReplies ? "activada" : "desactivada");
+  $("voiceToggle").setAttribute("aria-pressed", String(voiceReplies));
+  if (!voiceReplies && "speechSynthesis" in window) window.speechSynthesis.cancel();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" && listening) {
+    if (recognition) recognition.stop();
+    $("voiceStatus").textContent = "La escucha se suspende al salir de la página.";
+  }
+});
+
 const notice = (message, kind = "hint") => {
   $("notice").textContent = message;
   $("notice").className = kind;
@@ -241,6 +352,7 @@ $("composer").addEventListener("submit", async (event) => {
     if (error) throw new Error(await functionError(error));
     if (data?.error) throw new Error(data.error);
     if (epoch !== sessionEpoch || conversationId !== activeConversation) return;
+    if (typeof data?.answer === "string") speakText(data.answer);
 
     $("prompt").value = "";
     busy = false;
