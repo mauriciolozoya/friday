@@ -46,6 +46,9 @@ assert.match(app,/sessionEpoch\s*\+=\s*1/);
 assert.match(app,/sessionEpoch\s*\+=\s*1;\s*busy\s*=\s*false;/);
 assert.match(app,/epoch !== sessionEpoch/);
 assert.match(app,/currentSession\?\.user\?\.id !== userId/);
+assert.match(app,/const epoch = sessionEpoch;\s*const userId = currentSession\.user\.id;\s*const category = \$\("memoryCategory"\)\.value\.trim\(\);/);
+assert.match(app,/if \(epoch !== sessionEpoch \|\| currentSession\?\.user\?\.id !== userId\) return;/);
+assert.match(app,/if \(epoch === sessionEpoch && currentSession\?\.user\?\.id === userId\) \{\s*\$\("saveMemory"\)\.disabled = false;/);
 assert.match(app,/Keep auth callbacks synchronous: no network work inside onAuthStateChange/);
 
 assert.equal(manifest.name,"F.R.I.D.A.Y. Personal AI");
