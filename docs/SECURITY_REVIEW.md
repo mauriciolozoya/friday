@@ -17,8 +17,14 @@ Last reviewed: 2026-12-13
 - The Supabase advisor reports an informational `RLS Enabled No Policy` notice for this table. This is intentional deny-by-default behavior; do not add client policies.
 - The `messages.created_at` NOT NULL column now has a database-side `now()` default. This fixes backend message inserts that omit an explicit timestamp.
 - The frontend JavaScript is served as a separate module under a Content Security Policy that blocks inline scripts and frames; the PWA cache version was bumped to invalidate the older cached shell.
-- Latest GitHub Actions quality checks and CodeQL analysis both completed successfully on the current development branch head.
-- Supabase health advisors returned no findings. Security advisor returned only the intentional informational private-table RLS notice.
+- Latest completed GitHub Actions quality checks passed. CodeQL is configured; the newest head's scan is still pending.
+- Supabase health checks returned no findings. Security/performance advisors returned only the intentional private-table RLS notice and unused-index information.
+
+## Migration reproducibility
+
+- The two early migration source files were missing from Git although their versions were recorded in Supabase history.
+- Reconstructed baseline SQL files were restored to the development branch using live catalog definitions for tables, constraints, RLS policies and indexes.
+- These are explicitly documented as reconstructions, not byte-for-byte recovery of the original SQL. A disposable-project replay and schema comparison are still required before treating fresh provisioning as fully validated.
 
 ## Not yet verified
 
@@ -31,4 +37,4 @@ Last reviewed: 2026-12-13
 
 ## Deployment boundary
 
-The work remains on `friday-foundation`. Pull request #1 is a draft. No merge to `main`, GitHub Pages publication, billing activation, or paid service was performed. The Supabase schema default migration was applied to the connected project and is recorded in its migration history.
+The work remains on `friday-foundation`. Pull request #1 is a draft. No merge to `main`, GitHub Pages publication, billing activation, or paid service was performed. The Supabase timestamp-default migration was applied to the connected project and verified.
