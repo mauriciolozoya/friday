@@ -11,13 +11,24 @@ The `friday-chat` Supabase Edge Function is deployed at version 6 with JWT verif
 - Abuse controls: atomic server-side limit of 10 requests per user per 10-minute window
 - Request controls: 12 KB body cap, 8,000-character user message cap, bounded conversation history, 1,000-token provider output cap, 30-second provider timeout
 - Browser access: only the GitHub Pages origin is allowed by CORS
-- Provider protocol: OpenAI-compatible Chat Completions endpoint
-- Provider credentials: not configured; live AI chat intentionally returns HTTP 503 until an approved provider is connected
+- Provider adapters: OpenAI-compatible Chat Completions plus a native Gemini `generateContent` adapter
+- Provider credentials: none configured; live AI chat intentionally returns HTTP 503 until a provider with verified free API access is enabled
+- Free-tier guard: `AI_PROVIDER=gemini` selects the Gemini adapter; unsupported provider names are rejected rather than silently routed to a paid service
 - Timestamp integrity: `messages.created_at` now defaults to `now()`, so backend inserts that omit the timestamp satisfy the NOT NULL constraint
 
-## Multi-provider target
+## Free API feasibility (checked 2026-12-12)
 
-The agreed target remains OpenAI, Gemini, Claude, Perplexity and DeepSeek. No provider is being replaced by Groq or another gateway. A provider will only be enabled after its own API access, exact model, current free quota, data terms and billing behavior have been checked.
+The agreed target remains OpenAI, Gemini, Claude, Perplexity and DeepSeek. No provider is being replaced by Groq or another gateway. However, consumer chat access is not the same as API access.
+
+- **Gemini:** the Gemini Developer API currently advertises a free tier for selected models, with rate limits. Google says content from the free tier may be used to improve its products. Check the exact model's current free quota and data terms before use: https://ai.google.dev/gemini-api/docs/pricing
+- **OpenAI:** API usage is billed separately from ChatGPT. API credits are currently offered only to eligible paid ChatGPT Pro and Business subscribers; the user's Go plan does not establish eligibility: https://developers.openai.com/api/docs/guides/chatgpt-api-credits
+- **Claude:** Anthropic states that the Claude API has no free tier or self-serve trial: https://platform.claude.com/docs/en/about-claude/pricing
+- **Perplexity:** its API pricing page bills model tokens and/or tool calls; it is not a free API tier: https://docs.perplexity.ai/docs/getting-started/pricing
+- **DeepSeek:** its official API price list bills input/output tokens and related tools; the free consumer app does not make API access free: https://api-docs.deepseek.com/quick_start/pricing/
+
+Therefore, only Gemini currently has a documented $0 API tier among the five. The other four must remain disabled unless a future, verified $0 credit/grant is available without payment details or automatic billing. Do not use browser automation against consumer chat sites as a substitute for an API; it is fragile and may violate service terms.
+
+The first implemented native adapter is Gemini. This is an initial working path, not completion of the five-provider target.
 
 Important distinction: free consumer chat access does not imply a free API. The project must not treat an account's free website plan as evidence of free API calls.
 
@@ -31,15 +42,28 @@ The eventual coordinator should:
 
 ## Current single-provider compatibility contract
 
-The current gateway accepts these Supabase Edge Function secrets:
+### Gemini (currently the only verified free API route)
 
-| Secret | Purpose | Example format |
-|---|---|---|
-| `AI_API_KEY` | Provider API key | Secret supplied by the provider |
-| `AI_MODEL` | Exact model identifier | Provider-specific model name |
-| `AI_BASE_URL` | Optional API root; omit for OpenAI | `https://api.openai.com/v1` |
+Set these secrets in Supabase Edge Function Secrets only after you create a Gemini API key and confirm the chosen model remains in the free tier:
 
-The function sends a request to `{AI_BASE_URL}/chat/completions`. This is a temporary single-provider adapter, not the final multi-agent design. Do not add a provider unless it explicitly supports this protocol or a dedicated adapter is implemented.
+| Secret | Purpose |
+|---|---|
+| `AI_PROVIDER` | Set to `gemini` |
+| `GEMINI_API_KEY` | Gemini API key |
+| `GEMINI_MODEL` | Exact free-tier model identifier shown in AI Studio |
+
+The adapter calls Google's native `generateContent` endpoint and sends the key in the `x-goog-api-key` header. The key remains server-side.
+
+### OpenAI-compatible adapter (disabled unless separately verified $0 access)
+
+| Secret | Purpose |
+|---|---|
+| `AI_PROVIDER` | Omit or set to `openai` |
+| `AI_API_KEY` | Provider API key |
+| `AI_MODEL` | Exact model identifier |
+| `AI_BASE_URL` | Optional API root; omit for OpenAI |
+
+The OpenAI-compatible adapter sends a request to `{AI_BASE_URL}/chat/completions`. This adapter is not permission to use a paid API. The gateway does not automatically switch providers or use paid fallback.
 
 ## Secret handling
 
@@ -60,8 +84,9 @@ The backend ignores any client-supplied user identity, validates the access toke
 
 ## Remaining work
 
-- No provider account or key has been configured.
+- No provider account or key has been configured; the Gemini adapter has only been statically/type checked, not exercised with a live credential.
 - No live end-to-end chat test has been run with a real user.
+- Four of the five official API routes currently lack a verified free tier for this project.
 - Multi-provider routing, coordinated critique/synthesis, streaming and usage/cost accounting are not implemented yet.
 - Real sign-up, email confirmation and cross-account isolation tests need real test accounts.
 - The frontend branch is not published; the draft pull request remains unmerged.
