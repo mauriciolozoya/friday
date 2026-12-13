@@ -58,7 +58,7 @@ Auto-capture rules:
 
 ## Current state snapshot
 - Existing: private auth/chat foundation, owner-scoped RLS, authenticated Edge Function, request limits, PWA shell.
-- Added in this development revision: opt-in foreground speech recognition controls, spoken replies, owner-only personal memory table with RLS and manual create/edit/delete UI, and updated product direction documentation.
-- Not yet implemented: automatic memory extraction/curation, approval broker, multi-provider orchestration, external tool actions, native iOS background wake word.
+- Added in this development revision: opt-in foreground speech recognition controls, spoken replies, owner-only personal memory table with RLS and manual create/edit/delete UI, and an owner-only approval inbox/RPC for recording decisions. The approval inbox does not execute external actions.
+- Not yet implemented: automatic memory extraction/curation, connecting approval decisions to an action executor, multi-provider orchestration, external tool actions, native iOS background wake word.
 - Not yet verified on a physical iPhone: actual speech-recognition availability, voice choice, wake phrase reliability and spoken response behavior.
 - Not deployed: this branch remains a development branch and PR #1 remains unmerged.
