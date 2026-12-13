@@ -42,6 +42,9 @@ assert.doesNotMatch(html+app,/sb_secret_|service_role|AI_API_KEY/i,"Backend secr
 // Auth/session privacy regressions: private content is cleared on identity changes,
 // and late responses must not repaint a previous account's conversation.
 assert.match(app,/function clearPrivateView\(\)/);
+assert.match(app,/function clearPrivateView\(\)[\s\S]*?\$\("memoryContent"\)\.value = ""/);
+assert.match(app,/\$\("memoryCategory"\)\.value = ""/);
+assert.match(app,/\$\("saveMemory"\)\.disabled = false/);
 assert.match(app,/sessionEpoch\s*\+=\s*1/);
 assert.match(app,/sessionEpoch\s*\+=\s*1;\s*busy\s*=\s*false;/);
 assert.match(app,/epoch !== sessionEpoch/);
