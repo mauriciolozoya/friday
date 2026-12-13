@@ -5,6 +5,7 @@ const html=read("../index.html"),app=read("../app.js"),worker=read("../service-w
 const baselineMigration=read("../supabase/migrations/20261213024113_secure_conversation_ownership_and_rls.sql");
 const indexMigration=read("../supabase/migrations/20261213024129_index_conversation_owner.sql");
 const timestampMigration=read("../supabase/migrations/20261213040640_add_message_created_at_default.sql");
+
 for(const id of ["authForm","email","password","signup","account","newchat","chats","messages","composer","prompt","send","notice"])assert.match(html,new RegExp('id="'+id+'"'),"Missing UI element: "+id);
 assert.match(html,/Content-Security-Policy/);
 assert.match(html,/<script type="module" src="\.\/app\.js"><\/script>/);
@@ -14,6 +15,15 @@ assert.match(app,/functions\.invoke\("friday-chat"/);
 assert.match(app,/textContent/);
 assert.doesNotMatch(app,/innerHTML\s*=/,"Unsafe HTML injection sink");
 assert.doesNotMatch(html+app,/sb_secret_|service_role|AI_API_KEY/i,"Backend secret identifier leaked into frontend");
+
+// Auth/session privacy regressions: private content is cleared on identity changes,
+// and late responses must not repaint a previous account's conversation.
+assert.match(app,/function clearPrivateView\(\)/);
+assert.match(app,/sessionEpoch\s*\+=\s*1/);
+assert.match(app,/epoch !== sessionEpoch/);
+assert.match(app,/currentSession\?\.user\?\.id !== userId/);
+assert.match(app,/Keep auth callbacks synchronous: no network work inside onAuthStateChange/);
+
 assert.equal(manifest.name,"F.R.I.D.A.Y. Personal AI");
 assert.equal(manifest.display,"standalone");
 for(const asset of ["./","./index.html","./app.js","./manifest.webmanifest","./icon.svg"])assert.ok(worker.includes(asset),"Missing precache asset: "+asset);
