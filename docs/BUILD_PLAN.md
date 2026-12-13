@@ -19,7 +19,7 @@ Deliver an installable iPhone PWA with private conversations, a secure AI gatewa
 1. **Client/PWA:** static GitHub Pages app. Only Supabase publishable key is client-side.
 2. **Identity/data:** Supabase Auth + Postgres RLS; owner isolation.
 3. **AI gateway:** authenticated Edge Function with ownership checks, rate limiting, bounded inputs/history/output and safe errors.
-4. **Provider adapters:** one temporary OpenAI-compatible adapter exists. The target remains OpenAI, Gemini, Claude, Perplexity and DeepSeek. Only verified $0 API access may be enabled; no paid fallback.
+4. **Provider adapters:** native Gemini and OpenAI-compatible adapters exist. Only Gemini currently advertises a free API tier among the five agreed services. OpenAI, Claude, Perplexity and DeepSeek remain disabled unless a future verified $0 grant/credit is available. No paid fallback.
 5. **Multi-agent reasoning:** bounded planner/researcher/critic/verifier/synthesizer stages, evidence mapping and hard usage controls.
 6. **Memory/research:** opt-in memory, provenance, inspect/edit/delete controls and verified source links.
 7. **Voice/media:** browser speech APIs first where supported; 3D educational module later.
@@ -41,7 +41,8 @@ Deliver an installable iPhone PWA with private conversations, a secure AI gatewa
 - Do not merge to `main`, publish, or change production routing without separate approval.
 
 ## Current blockers / owner actions
-- No provider API is configured. Free consumer chat plans do not establish free API access.
+- No provider API is configured. The Gemini adapter is ready for credentialed testing, but free-tier model limits and data-use terms must be reviewed first. Free consumer chat plans do not establish free API access.
+- Official API free access is not currently verified for OpenAI (for this Go account), Claude, Perplexity or DeepSeek.
 - Real email confirmation and end-to-end auth/chat tests require the owner to use a mailbox and test account.
 - Cross-account isolation requires two independently authenticated accounts.
 - Production publication requires explicit approval.
