@@ -138,6 +138,9 @@ function clearPrivateView() {
   $("messages").replaceChildren();
   $("chats").replaceChildren();
   if ($("memoryList")) $("memoryList").replaceChildren();
+  if ($("memoryContent")) $("memoryContent").value = "";
+  if ($("memoryCategory")) $("memoryCategory").value = "";
+  if ($("saveMemory")) $("saveMemory").disabled = false;
   if ($("memoryStatus")) $("memoryStatus").textContent = "Inicia sesión para consultar tus recuerdos.";
 }
 
