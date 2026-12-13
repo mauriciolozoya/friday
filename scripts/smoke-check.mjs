@@ -6,7 +6,7 @@ const baselineMigration=read("../supabase/migrations/20261213024113_secure_conve
 const indexMigration=read("../supabase/migrations/20261213024129_index_conversation_owner.sql");
 const timestampMigration=read("../supabase/migrations/20261213040640_add_message_created_at_default.sql");
 
-for(const id of ["authForm","email","password","signup","account","newchat","chats","messages","composer","prompt","send","notice","listen","stopListen","voiceToggle","voiceStatus"])assert.match(html,new RegExp('id="'+id+'"'),"Missing UI element: "+id);
+for(const id of ["authForm","email","password","signup","account","newchat","chats","messages","composer","prompt","send","notice","listen","stopListen","voiceToggle","voiceStatus","memoryCard","memoryForm","memoryCategory","memoryContent","memoryList","saveMemory"])assert.match(html,new RegExp('id="'+id+'"'),"Missing UI element: "+id);
 assert.match(html,/Content-Security-Policy/);
 assert.match(html,/Gemini<small>Adaptador listo<\/small>/);
 assert.match(html,/Claude<small>API de pago<\/small>/);
@@ -14,6 +14,10 @@ assert.match(html,/DeepSeek<small>API de pago<\/small>/);
 assert.match(html,/<script type="module" src="\.\/app\.js"><\/script>/);
 assert.doesNotMatch(html,/<script(?! type="module")/i,"Unexpected inline/classic script");
 assert.match(app,/onAuthStateChange/);
+assert.match(app,/from\("personal_memories"\)/);
+assert.match(app,/function loadMemories\(\)/);
+assert.match(app,/sensitivity: "normal"/);
+assert.match(app,/memoryList/);
 assert.match(app,/SpeechRecognition \|\| window\.webkitSpeechRecognition/);
 assert.match(app,/recognition\.continuous = true/);
 assert.match(app,/recognition\.lang = "es-MX"/);
