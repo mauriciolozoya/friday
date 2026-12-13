@@ -8,7 +8,7 @@ Last reviewed: 2026-12-13
 - Conversation ownership policies restrict authenticated users to their own conversations.
 - Message reads are restricted to conversations owned by the current user.
 - Authenticated clients can insert only `role = 'user'` messages in their own conversations; assistant/system writes are reserved for the trusted backend.
-- The `friday-chat` Edge Function is deployed at version 6 with gateway JWT verification enabled.
+- The `friday-chat` Edge Function is deployed at version 7 with gateway JWT verification enabled.
 - The function validates the access token with Supabase Auth and checks conversation ownership before accessing history.
 - Request bodies are capped at 12 KB; user messages at 8,000 characters; history is bounded; provider output is capped; external calls have timeouts.
 - The AI gateway applies an atomic limit of 10 requests per user per 10-minute window.
@@ -18,6 +18,7 @@ Last reviewed: 2026-12-13
 - The `messages.created_at` NOT NULL column now has a database-side `now()` default. This fixes backend message inserts that omit an explicit timestamp.
 - The frontend JavaScript is served as a separate module under a Content Security Policy that blocks inline scripts and frames; the PWA cache version was bumped to invalidate the older cached shell.
 - The frontend clears private conversation content and invalidates pending UI requests when the authenticated user changes, preventing stale responses from repainting a previous account's chat. Pending busy state is reset on identity changes.
+- The gateway includes a native Gemini `generateContent` adapter with a strict free-model allowlist (`gemini-3.8-flash`), disabled-by-default provider selection, and an explicit extra flag before the OpenAI-compatible route can run.
 - Latest completed GitHub Actions quality checks passed. CodeQL is configured; the newest head's scan is still pending.
 - Supabase health checks returned no findings. Security/performance advisors returned only the intentional private-table RLS notice and unused-index information.
 
@@ -31,7 +32,8 @@ Last reviewed: 2026-12-13
 
 - Real-user sign-up, email confirmation, sign-in, sign-out and session restoration.
 - Cross-account isolation using two independently registered accounts.
-- Live AI provider request/response, because no provider credentials are configured.
+- Live Gemini request/response, because no Gemini API key has been configured.
+- Live OpenAI-compatible provider request/response, because no API key/free-credit authorization is configured.
 - Runtime test that the 11th request in a 10-minute window is rejected.
 - Independent penetration test and production monitoring.
 - Browser testing on physical iPhone Safari and PWA installation.
