@@ -78,3 +78,9 @@ console.log("F.R.I.D.A.Y. smoke checks passed.");
 assert.match(approvalInvokerMigration,/security invoker/i);
 assert.match(approvalInvokerMigration,/action_approvals_update_own_pending/);
 assert.ok(approvalInvokerMigration.includes("grant update (status, responded_at)"));
+
+// Conversation creation and initial session refresh must not repaint or open
+// private state after the authenticated identity changes mid-request.
+assert.match(app,/const epoch = sessionEpoch;\s*const userId = currentSession\.user\.id;\s*\$\("newchat"\)\.disabled = true;/);
+assert.match(app,/if \(epoch !== sessionEpoch \|\| currentSession\?\.user\?\.id !== userId\) return;[\s\S]*?await openChat\(data\.id\);/);
+assert.match(app,/const startingEpoch = sessionEpoch;[\s\S]*?if \(startingEpoch !== sessionEpoch && currentSession\?\.user\?\.id !== data\?\.session\?\.user\?\.id\) return;/);
