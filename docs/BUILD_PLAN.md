@@ -8,7 +8,7 @@ Deliver an installable iPhone PWA with private conversations, a secure AI gatewa
 - Supabase Auth + Postgres with RLS ownership checks on conversations and messages.
 - Client can create/read only its own conversations and insert only user-authored messages in its own conversations.
 - Frontend shell, email sign-up/sign-in, conversation list, PWA manifest and service worker exist; app logic is an external module under a CSP that disallows inline scripts.
-- Supabase Edge Function `friday-chat` version 6 is ACTIVE with JWT verification enabled.
+- Supabase Edge Function `friday-chat` version 7 is ACTIVE with JWT verification enabled.
 - Function validates the caller session and conversation ownership, enforces request/body limits, bounds history/output, applies an atomic per-user limit (10 requests / 10 minutes), uses timeouts, and stores messages through a trusted server path.
 - Spanish-first system instruction defines F.R.I.D.A.Y.'s identity, evidence discipline and capability boundaries.
 - GitHub Actions quality checks pass on the current development branch head; the latest CodeQL scan is pending.
