@@ -144,16 +144,22 @@ Deno.serve(async (req: Request) => {
 
   // Provider selection is explicit. Gemini is the first verified $0 API path;
   // OpenAI-compatible providers remain disabled unless their own API access is funded by verified free credits.
-  const provider = (Deno.env.get("AI_PROVIDER") || "openai").toLowerCase();
+  const provider = (Deno.env.get("AI_PROVIDER") || "disabled").toLowerCase();
   const isGemini = provider === "gemini";
-  if (!isGemini && provider !== "openai") {
-    return json({ error: "El proveedor seleccionado no está habilitado en esta versión." }, 503);
+  const openaiFreeCreditsVerified = Deno.env.get("AI_OPENAI_FREE_CREDITS_VERIFIED") === "true";
+  if (provider !== "gemini" && !(provider === "openai" && openaiFreeCreditsVerified)) {
+    return json({ error: "No hay un proveedor con acceso gratuito verificado habilitado." }, 503);
   }
   const aiKey = Deno.env.get(isGemini ? "GEMINI_API_KEY" : "AI_API_KEY");
   const model = Deno.env.get(isGemini ? "GEMINI_MODEL" : "AI_MODEL");
   const baseUrl = (Deno.env.get("AI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
   if (!aiKey || !model) {
     return json({ error: "El motor de IA todavía no está configurado. Falta conectar un proveedor autorizado." }, 503);
+  }
+  // Hard allowlist: this model is currently listed on Google's free API tier.
+  // Update only after re-checking Google's live pricing and quota documentation.
+  if (isGemini && model !== "gemini-3.8-flash") {
+    return json({ error: "El modelo Gemini seleccionado no está aprobado para el nivel gratuito de F.R.I.D.A.Y." }, 503);
   }
   if (!isGemini && !/^https:\/\//i.test(baseUrl)) {
     return json({ error: "La dirección del proveedor no es válida." }, 503);
