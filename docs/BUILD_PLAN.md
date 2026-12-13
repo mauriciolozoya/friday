@@ -11,8 +11,9 @@ Deliver an installable iPhone PWA with private conversations, a secure AI gatewa
 - Supabase Edge Function `friday-chat` version 6 is ACTIVE with JWT verification enabled.
 - Function validates the caller session and conversation ownership, enforces request/body limits, bounds history/output, applies an atomic per-user limit (10 requests / 10 minutes), uses timeouts, and stores messages through a trusted server path.
 - Spanish-first system instruction defines F.R.I.D.A.Y.'s identity, evidence discipline and capability boundaries.
-- GitHub Actions quality checks and CodeQL pass on the current development branch head.
+- GitHub Actions quality checks pass on the current development branch head; the latest CodeQL scan is pending.
 - A database default now supplies `messages.created_at` when trusted backend inserts omit it.
+- The two missing early migration sources have been reconstructed on the development branch from the live schema catalog and documented as reconstructions.
 
 ## Architecture
 1. **Client/PWA:** static GitHub Pages app. Only Supabase publishable key is client-side.
@@ -25,12 +26,13 @@ Deliver an installable iPhone PWA with private conversations, a secure AI gatewa
 
 ## Acceptance tests
 - Two real test accounts cannot read/write each other's conversations.
-- Automated static checks validate frontend syntax, PWA assets, UI hooks, timestamp migration and key security invariants.
+- Automated static checks validate frontend syntax, PWA assets, UI hooks, migration chain presence, timestamp default and key security invariants.
 - Sign-up, email confirmation, sign-in, sign-out and session restoration work.
 - A signed-in user can send a message, receive an AI response and reload history.
 - Rate limiting rejects the 11th request within the same 10-minute window.
 - No provider or Supabase secret appears in frontend assets or Git history.
 - Provider failure and timeout produce safe errors without losing conversation integrity.
+- Reconstructed migrations replay successfully in a disposable project and match the inspected schema.
 
 ## Free-first constraints
 - Initial budget is $0. Free tiers have quotas and can change; unlimited/permanent free service is not guaranteed.
