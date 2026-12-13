@@ -353,7 +353,9 @@ async function loadApprovals() {
 }
 
 async function refresh() {
+  const startingEpoch = sessionEpoch;
   const { data, error } = await db.auth.getSession();
+  if (startingEpoch !== sessionEpoch && currentSession?.user?.id !== data?.session?.user?.id) return;
   if (error) {
     authNotice("No se pudo comprobar la sesión: " + error.message, "error");
     return;
@@ -477,22 +479,26 @@ $("logout").addEventListener("click", async () => {
 
 $("newchat").addEventListener("click", async () => {
   if (!currentSession) return;
+  const epoch = sessionEpoch;
+  const userId = currentSession.user.id;
   $("newchat").disabled = true;
   try {
-    const { data: userData, error: userError } = await db.auth.getUser();
-    if (userError || !userData.user) throw userError || new Error("Inicia sesión de nuevo.");
-
     const { data, error } = await db
       .from("conversations")
-      .insert({ user_id: userData.user.id, title: "Nueva conversación" })
+      .insert({ user_id: userId, title: "Nueva conversación" })
       .select("id")
       .single();
+    if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
     if (error) throw error;
     await openChat(data.id);
   } catch (error) {
-    notice("No se pudo crear la conversación: " + (error.message || "Error desconocido."), "error");
+    if (epoch === sessionEpoch && currentSession?.user?.id === userId) {
+      notice("No se pudo crear la conversación: " + (error.message || "Error desconocido."), "error");
+    }
   } finally {
-    $("newchat").disabled = !currentSession;
+    if (epoch === sessionEpoch && currentSession?.user?.id === userId) {
+      $("newchat").disabled = false;
+    }
   }
 });
 
