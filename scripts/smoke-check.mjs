@@ -6,6 +6,7 @@ const baselineMigration=read("../supabase/migrations/20261213024113_secure_conve
 const indexMigration=read("../supabase/migrations/20261213024129_index_conversation_owner.sql");
 const timestampMigration=read("../supabase/migrations/20261213040640_add_message_created_at_default.sql");
 const memoryMigration=read("../supabase/migrations/20261213050000_add_private_personal_memory.sql");
+const memoryPolicyMigration=read("../supabase/migrations/20261213050001_optimize_personal_memory_rls_policies.sql");
 
 for(const id of ["authForm","email","password","signup","account","newchat","chats","messages","composer","prompt","send","notice","listen","stopListen","voiceToggle","voiceStatus","memoryCard","memoryForm","memoryCategory","memoryContent","memoryList","saveMemory"])assert.match(html,new RegExp('id="'+id+'"'),"Missing UI element: "+id);
 assert.match(html,/Content-Security-Policy/);
