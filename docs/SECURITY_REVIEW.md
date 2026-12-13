@@ -12,6 +12,7 @@ Last reviewed: 2026-12-12
 - The function validates the access token with Supabase Auth and checks conversation ownership before accessing history.
 - Request bodies are capped at 12 KB; user messages at 8,000 characters; history is bounded; provider output is capped; external calls have timeouts.
 - The AI gateway applies an atomic limit of 10 requests per user per 10-minute window.
+- The frontend JavaScript is served as a separate module under a Content Security Policy that blocks inline scripts and frames; the PWA cache version was bumped to invalidate the older cached shell.
 - Rate-limit storage is in the non-public `private` schema. The schema and table privileges are revoked from `anon` and `authenticated`; the RPC is executable only by `service_role`.
 - Supabase security advisor query returned no warning/critical findings for its completed security checks at the time of review.
 
