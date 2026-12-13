@@ -17,9 +17,9 @@ Last reviewed: 2026-12-13
 - The Supabase advisor reports an informational `RLS Enabled No Policy` notice for this table. This is intentional deny-by-default behavior; do not add client policies.
 - The `messages.created_at` NOT NULL column now has a database-side `now()` default. This fixes backend message inserts that omit an explicit timestamp.
 - The frontend JavaScript is served as a separate module under a Content Security Policy that blocks inline scripts and frames; the PWA cache version was bumped to invalidate the older cached shell.
-- The frontend clears private conversation content and invalidates pending UI requests when the authenticated user changes, preventing stale responses from repainting a previous account's chat. Pending busy state is reset on identity changes.
+- The frontend clears private conversation content and invalidates pending UI requests when the authenticated user changes, preventing stale responses from repainting a previous account's chat. Pending busy state is reset on identity changes. Memory creation, editing, deletion, and approval-response UI callbacks also verify the captured session epoch and user ID after asynchronous work before changing private UI state.
 - The gateway includes a native Gemini `generateContent` adapter with a strict free-model allowlist (`gemini-3.8-flash`), disabled-by-default provider selection, and an explicit extra flag before the OpenAI-compatible route can run.
-- Latest completed GitHub Actions quality checks passed. CodeQL is configured; the newest head's scan is still pending.
+- GitHub Actions quality checks and CodeQL both passed on commit `bf35eaf1ca1a0527f5a56beea07fdc7fada1be83`. Subsequent session-race hardening changes are being rechecked by CI.
 - Supabase health checks returned no findings. Security/performance advisors returned only the intentional private-table RLS notice and unused-index information.
 
 ## Migration reproducibility
