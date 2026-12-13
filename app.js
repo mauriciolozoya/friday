@@ -226,6 +226,7 @@ async function loadMemories() {
       const revised = window.prompt("Editar recuerdo", memory.content);
       if (revised === null || !revised.trim() || epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       const { error: editError } = await db.from("personal_memories").update({ content: revised.trim(), updated_at: new Date().toISOString() }).eq("id", memory.id);
+      if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       if (editError) {
         $("memoryStatus").textContent = "No se pudo editar: " + editError.message;
         return;
@@ -239,6 +240,7 @@ async function loadMemories() {
       remove.disabled = true;
       if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       const { error: deleteError } = await db.from("personal_memories").delete().eq("id", memory.id);
+      if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       if (deleteError) {
         $("memoryStatus").textContent = "No se pudo eliminar el recuerdo: " + deleteError.message;
         remove.disabled = false;
@@ -255,20 +257,21 @@ async function loadMemories() {
 $("memoryForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentSession) return;
+  const epoch = sessionEpoch;
+  const userId = currentSession.user.id;
+  const category = $("memoryCategory").value.trim();
+  const content = $("memoryContent").value.trim();
+  if (!category || !content) return;
   $("saveMemory").disabled = true;
-  const { data: userData, error: userError } = await db.auth.getUser();
-  if (userError || !userData.user) {
-    $("memoryStatus").textContent = "La sesión no está disponible. Inicia sesión de nuevo.";
-    $("saveMemory").disabled = false;
-    return;
-  }
+  $("memoryStatus").textContent = "Guardando recuerdo…";
   const { error } = await db.from("personal_memories").insert({
-    user_id: userData.user.id,
-    category: $("memoryCategory").value.trim(),
-    content: $("memoryContent").value.trim(),
+    user_id: userId,
+    category,
+    content,
     source_type: "manual",
     sensitivity: "normal",
   });
+  if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
   if (error) {
     $("memoryStatus").textContent = "No se pudo guardar: " + error.message;
   } else {
@@ -276,7 +279,9 @@ $("memoryForm").addEventListener("submit", async (event) => {
     $("memoryStatus").textContent = "Recuerdo guardado.";
     await loadMemories();
   }
-  $("saveMemory").disabled = false;
+  if (epoch === sessionEpoch && currentSession?.user?.id === userId) {
+    $("saveMemory").disabled = false;
+  }
 });
 
 
@@ -325,6 +330,7 @@ async function loadApprovals() {
         p_approval_id: approval.id,
         p_decision: decision,
       });
+      if (epoch !== sessionEpoch || currentSession?.user?.id !== userId) return;
       if (responseError || accepted !== true) {
         $("approvalStatus").textContent = responseError?.message || "La solicitud expiró o ya fue respondida.";
         approve.disabled = false;
