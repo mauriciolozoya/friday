@@ -6,7 +6,8 @@ const baselineMigration=read("../supabase/migrations/20261213024113_secure_conve
 const indexMigration=read("../supabase/migrations/20261213024129_index_conversation_owner.sql");
 const timestampMigration=read("../supabase/migrations/20261213040640_add_message_created_at_default.sql");
 const memoryMigration=read("../supabase/migrations/20261213050000_add_private_personal_memory.sql");
-const memoryPolicyMigration=read("../supabase/migrations/20261213050001_optimize_personal_memory_rls_policies.sql");\nconst approvalInvokerMigration=read("../supabase/migrations/20261213050004_use_invoker_for_action_approval_response.sql");
+const memoryPolicyMigration=read("../supabase/migrations/20261213050001_optimize_personal_memory_rls_policies.sql");
+const approvalInvokerMigration=read("../supabase/migrations/20261213050004_use_invoker_for_action_approval_response.sql");
 
 for(const id of ["authForm","email","password","signup","account","newchat","chats","messages","composer","prompt","send","notice","listen","stopListen","voiceToggle","voiceStatus","memoryCard","memoryForm","memoryCategory","memoryContent","memoryList","saveMemory","approvalCard","approvalList","approvalStatus"])assert.match(html,new RegExp('id="'+id+'"'),"Missing UI element: "+id);
 assert.match(html,/Content-Security-Policy/);
@@ -67,3 +68,7 @@ assert.match(indexMigration,/messages_conversation_id_idx/);
 assert.match(timestampMigration,/alter table public\.messages alter column created_at set default now\(\)/);
 assert.ok(existsSync(new URL("../icon.svg",import.meta.url)));
 console.log("F.R.I.D.A.Y. smoke checks passed.");
+
+assert.match(approvalInvokerMigration,/security invoker/i);
+assert.match(approvalInvokerMigration,/action_approvals_update_own_pending/);
+assert.match(approvalInvokerMigration,/grant update \\(status, responded_at\\)/i);
