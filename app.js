@@ -155,6 +155,7 @@ function sync(session) {
   $("auth").classList.toggle("hidden", authenticated);
   $("account").classList.toggle("hidden", !authenticated);
   $("memoryCard").classList.toggle("hidden", !authenticated);
+  $("approvalCard").classList.toggle("hidden", !authenticated);
   $("who").textContent = session?.user?.email || "";
   $("status").textContent = authenticated ? "CUENTA ACTIVA" : "ACCESO DISPONIBLE";
   $("state").textContent = authenticated ? "SESIÓN AUTENTICADA" : "SISTEMA PREPARADO";
@@ -274,6 +275,61 @@ $("memoryForm").addEventListener("submit", async (event) => {
   $("saveMemory").disabled = false;
 });
 
+
+async function loadApprovals() {
+  if (!currentSession) return;
+  const { data, error } = await db.from("action_approvals")
+    .select("id,action_type,target,summary,details,status,created_at,expires_at")
+    .eq("status", "pending")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) {
+    $("approvalStatus").textContent = "No se pudieron cargar las autorizaciones: " + error.message;
+    return;
+  }
+  const root = $("approvalList");
+  root.replaceChildren();
+  for (const approval of data || []) {
+    const item = document.createElement("div");
+    item.className = "bubble";
+    const heading = document.createElement("strong");
+    heading.textContent = approval.action_type + " — " + approval.target;
+    const summary = document.createElement("p");
+    summary.textContent = approval.summary;
+    const expiry = document.createElement("p");
+    expiry.className = "hint";
+    expiry.textContent = "Caduca: " + new Date(approval.expires_at).toLocaleString("es-MX");
+    const approve = document.createElement("button");
+    approve.type = "button";
+    approve.textContent = "Autorizar";
+    const reject = document.createElement("button");
+    reject.type = "button";
+    reject.textContent = "Rechazar";
+    const respond = async (decision, button) => {
+      approve.disabled = true;
+      reject.disabled = true;
+      const { data: accepted, error: responseError } = await db.rpc("respond_to_action_approval", {
+        p_approval_id: approval.id,
+        p_decision: decision,
+      });
+      if (responseError || accepted !== true) {
+        $("approvalStatus").textContent = responseError?.message || "La solicitud expiró o ya fue respondida.";
+        approve.disabled = false;
+        reject.disabled = false;
+        return;
+      }
+      await loadApprovals();
+    };
+    approve.addEventListener("click", () => respond("approved", approve));
+    reject.addEventListener("click", () => respond("rejected", reject));
+    item.append(heading, summary, expiry, approve, reject);
+    root.append(item);
+  }
+  $("approvalStatus").textContent = (data || []).length
+    ? (data || []).length + " solicitudes pendientes. Revisa cada acción antes de decidir."
+    : "No hay solicitudes pendientes.";
+}
+
 async function refresh() {
   const { data, error } = await db.auth.getSession();
   if (error) {
@@ -281,7 +337,7 @@ async function refresh() {
     return;
   }
   sync(data.session);
-  if (data.session) { await loadChats(); await loadMemories(); }
+  if (data.session) { await loadChats(); await loadMemories(); await loadApprovals(); }
 }
 
 async function openChat(id) {
