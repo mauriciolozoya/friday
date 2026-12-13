@@ -10,7 +10,9 @@ Deliver an installable iPhone PWA that can hold conversations, use multiple AI p
 - `conversations` and `messages` tables have RLS ownership checks.
 - Message insert policy now permits only authenticated users to insert their own `role='user'` messages. Assistant/system writes are reserved for a trusted server component.
 - Frontend shell, sign-up/sign-in, conversation list, PWA manifest and service worker exist.
-- No AI provider keys are configured; no Edge Functions are deployed; end-to-end auth has not been tested with a real account.
+- Supabase Edge Function `friday-chat` is deployed (version 2) with JWT verification enabled. It revalidates the user through Auth, checks conversation ownership, limits message input, loads recent history, calls an OpenAI-compatible provider, and stores user/assistant messages server-side.
+- The frontend composer now invokes `friday-chat`; the service-worker cache was bumped to refresh the updated app.
+- No AI provider keys/model are configured; therefore chat returns a clear not-configured response until a provider is added. End-to-end auth/chat has not been tested with a real account.
 
 ## Free-first architecture
 1. **Client/PWA:** static app hosted on GitHub Pages. It holds only the Supabase publishable key; never provider keys or Supabase secret/service-role keys.
@@ -23,7 +25,7 @@ Deliver an installable iPhone PWA that can hold conversations, use multiple AI p
 
 ## Phases and acceptance tests
 - **A. Foundation and security:** RLS review, database constraints, auth redirect, account lifecycle, error handling. Pass when two test users cannot read/write each other's conversations and a user can sign up, confirm email, sign in, sign out and restore session.
-- **B. Single-model chat:** authenticated Edge Function, provider secret storage, provider adapter, message persistence, streaming or bounded response, request limits. Pass when user message -> model response -> reload conversation works without exposing secrets.
+- **B. Single-model chat:** authenticated Edge Function and frontend invocation are implemented; provider secret storage and an OpenAI-compatible adapter contract are ready. Remaining: add provider secrets, test real auth/chat, add usage quotas, and improve streaming. Pass when user message -> model response -> reload conversation works without exposing secrets.
 - **C. Multi-provider:** provider registry, fallback, per-provider timeouts, normalized errors, cost/quota telemetry. Pass when one provider failure does not break chat and user can select available providers.
 - **D. Multi-agent reasoning:** planner, researcher, critic, verifier and synthesizer with bounded rounds, shared task state, citations, disagreement reporting and token/cost budgets. Pass on a fixed evaluation set; no majority-vote-only conclusion.
 - **E. Memory and research:** opt-in memory, retrieval, source provenance, search and evidence checks. Pass when users can inspect/correct/delete stored memories and research claims link to real sources.
