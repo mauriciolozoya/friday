@@ -12,20 +12,11 @@ Last reviewed: 2026-12-12
 - The function validates the access token with Supabase Auth and checks conversation ownership before accessing history.
 - Request bodies are capped at 12 KB; user messages at 8,000 characters; history is bounded; provider output is capped; external calls have timeouts.
 - The AI gateway applies an atomic limit of 10 requests per user per 10-minute window.
+- Rate-limit storage is in the non-public `private` schema. RLS is enabled, with no client policies by design. The schema/table privileges are revoked from `anon` and `authenticated`; the RPC is executable only by `service_role`.
+- SQL verification confirmed: RLS enabled; anon/authenticated have no SELECT privilege on the rate table; service_role retains SELECT/INSERT/UPDATE; anon/authenticated cannot execute the limiter RPC; service_role can.
+- The Supabase advisor reports an informational `RLS Enabled No Policy` notice for this table. This is intentional deny-by-default behavior; do not add client policies. Service-role backend access is separately verified.
 - The frontend JavaScript is served as a separate module under a Content Security Policy that blocks inline scripts and frames; the PWA cache version was bumped to invalidate the older cached shell.
-- Rate-limit storage is in the non-public `private` schema. The schema and table privileges are revoked from `anon` and `authenticated`; the RPC is executable only by `service_role`.
-- Supabase security advisor query returned no warning/critical findings for its completed security checks at the time of review.
-
-## Outstanding security finding
-
-Supabase's schema/table inventory separately flags `private.ai_rate_limits` because Row Level Security is disabled on that table. The table is in the non-public `private` schema and has no privileges for `anon` or `authenticated`, but defense-in-depth review remains open.
-
-Suggested SQL for owner review (not applied):
-```sql
-ALTER TABLE "private"."ai_rate_limits" ENABLE ROW LEVEL SECURITY;
-```
-
-Before applying, confirm the trusted backend's `service_role` access continues to work. Do not add client-facing policies for this table.
+- Supabase security checks completed without warning/critical security findings at the time of review.
 
 ## Not yet verified
 
