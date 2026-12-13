@@ -119,6 +119,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" && listening) {
     if (recognition) recognition.stop();
     $("voiceStatus").textContent = "La escucha se suspende al salir de la página.";
+  } else if (document.visibilityState === "visible" && listening && recognition) {
+    try { recognition.start(); } catch { /* Recognition may already be active. */ }
   }
 });
 
@@ -211,6 +213,19 @@ async function loadMemories() {
     heading.textContent = memory.category + ": ";
     const body = document.createElement("span");
     body.textContent = memory.content;
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Editar";
+    edit.addEventListener("click", async () => {
+      const revised = window.prompt("Editar recuerdo", memory.content);
+      if (revised === null || !revised.trim()) return;
+      const { error: editError } = await db.from("personal_memories").update({ content: revised.trim(), updated_at: new Date().toISOString() }).eq("id", memory.id);
+      if (editError) {
+        $("memoryStatus").textContent = "No se pudo editar: " + editError.message;
+        return;
+      }
+      await loadMemories();
+    });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "Eliminar";
