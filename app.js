@@ -303,6 +303,11 @@ async function loadApprovals() {
     heading.textContent = approval.action_type + " — " + approval.target;
     const summary = document.createElement("p");
     summary.textContent = approval.summary;
+    const details = document.createElement("pre");
+    details.className = "hint";
+    details.style.whiteSpace = "pre-wrap";
+    details.style.overflowWrap = "anywhere";
+    details.textContent = JSON.stringify(approval.details || {}, null, 2);
     const expiry = document.createElement("p");
     expiry.className = "hint";
     expiry.textContent = "Caduca: " + new Date(approval.expires_at).toLocaleString("es-MX");
@@ -330,7 +335,7 @@ async function loadApprovals() {
     };
     approve.addEventListener("click", () => respond("approved", approve));
     reject.addEventListener("click", () => respond("rejected", reject));
-    item.append(heading, summary, expiry, approve, reject);
+    item.append(heading, summary, details, expiry, approve, reject);
     root.append(item);
   }
   $("approvalStatus").textContent = (data || []).length
