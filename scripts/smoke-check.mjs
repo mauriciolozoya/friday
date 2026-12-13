@@ -20,6 +20,7 @@ assert.doesNotMatch(html+app,/sb_secret_|service_role|AI_API_KEY/i,"Backend secr
 // and late responses must not repaint a previous account's conversation.
 assert.match(app,/function clearPrivateView\(\)/);
 assert.match(app,/sessionEpoch\s*\+=\s*1/);
+assert.match(app,/sessionEpoch\s*\+=\s*1;\s*busy\s*=\s*false;/);
 assert.match(app,/epoch !== sessionEpoch/);
 assert.match(app,/currentSession\?\.user\?\.id !== userId/);
 assert.match(app,/Keep auth callbacks synchronous: no network work inside onAuthStateChange/);
