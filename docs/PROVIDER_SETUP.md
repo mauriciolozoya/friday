@@ -4,7 +4,7 @@ The `friday-chat` Supabase Edge Function is deployed with JWT verification enabl
 
 ## Current state
 
-- Function: `friday-chat` (version 3)
+- Function: `friday-chat` (version 4)
 - Authentication: Supabase gateway JWT verification plus server-side session validation with Supabase Auth
 - Ownership: the function verifies that the requested conversation belongs to the authenticated user
 - Persistence: user and assistant messages are written by the trusted backend
