@@ -71,4 +71,4 @@ console.log("F.R.I.D.A.Y. smoke checks passed.");
 
 assert.match(approvalInvokerMigration,/security invoker/i);
 assert.match(approvalInvokerMigration,/action_approvals_update_own_pending/);
-assert.match(approvalInvokerMigration,/grant update \\(status, responded_at\\)/i);
+assert.ok(approvalInvokerMigration.includes("grant update (status, responded_at)"));
