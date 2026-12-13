@@ -1,10 +1,10 @@
 # F.R.I.D.A.Y. — Provider setup
 
-The `friday-chat` Supabase Edge Function is deployed at version 6 with JWT verification enabled. The public web app never receives provider credentials or Supabase secret keys.
+The `friday-chat` Supabase Edge Function is deployed at version 7 with JWT verification enabled. The public web app never receives provider credentials or Supabase secret keys.
 
 ## Current state
 
-- Function: `friday-chat` (version 6, ACTIVE in Supabase)
+- Function: `friday-chat` (version 7, ACTIVE in Supabase)
 - Authentication: Supabase gateway JWT verification plus server-side session validation with Supabase Auth
 - Ownership: the function verifies that the requested conversation belongs to the authenticated user
 - Persistence: user and assistant messages are written by the trusted backend
