@@ -16,11 +16,12 @@ Last reviewed: 2026-12-14
 - SQL verification confirmed: RLS enabled; anon/authenticated have no SELECT privilege on the rate table; service_role retains SELECT/INSERT/UPDATE; anon/authenticated cannot execute the limiter RPC; service_role can.
 - The Supabase advisor reports an informational `RLS Enabled No Policy` notice for this table. This is intentional deny-by-default behavior; do not add client policies.
 - The `messages.created_at` NOT NULL column now has a database-side `now()` default. This fixes backend message inserts that omit an explicit timestamp.
+- The foreign key `personal_memories.source_conversation_id` now has a covering index (`personal_memories_source_conversation_id_idx`) to address the Supabase performance advisor finding.
 - The frontend JavaScript is served as a separate module under a Content Security Policy that blocks inline scripts and frames; the PWA cache version was bumped to invalidate the older cached shell.
 - The frontend clears private conversation content and invalidates pending UI requests when the authenticated user changes, preventing stale responses from repainting a previous account's chat. Pending busy state is reset on identity changes. Memory creation, editing, deletion, and approval-response UI callbacks also verify the captured session epoch and user ID after asynchronous work before changing private UI state.
 - The gateway includes a native Gemini `generateContent` adapter with a strict free-model allowlist (`gemini-3.8-flash`), disabled-by-default provider selection, and an explicit extra flag before the OpenAI-compatible route can run.
-- GitHub Actions quality checks and CodeQL both passed on commit `71d74e33523286a1208f81ddd03746b4469b438d`. The later commits add documentation only.
-- Supabase health checks returned no findings. Security/performance advisors returned only the intentional private-table RLS notice and unused-index information.
+- GitHub Actions quality checks and CodeQL both passed on commit `4890b87553c9157949b31d3626f9f357a269b91e` (quality run 145; CodeQL run 170).
+- Supabase health, security and performance checks completed. The remaining informational findings are the intentional private-table RLS notice and unused-index notices; no warning or critical findings were returned.
 
 ## Migration reproducibility
 
