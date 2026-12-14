@@ -22,9 +22,10 @@ function getSecretKey(): string | null {
   try {
     const parsed = JSON.parse(raw);
     if (typeof parsed === "string") return parsed;
-    if (parsed.default && typeof parsed.default === "string") return parsed.default;
-    const first = Object.values(parsed).find((v) => typeof v === "string");
-    return typeof first === "string" ? first : null;
+    // Fail closed: never guess which named secret is the service-role key.
+    // Supabase's injected key map must identify the intended key as "default".
+    if (parsed && typeof parsed.default === "string" && parsed.default) return parsed.default;
+    return null;
   } catch {
     return null;
   }
