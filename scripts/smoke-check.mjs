@@ -38,6 +38,9 @@ assert.match(app,/functions\.invoke\("friday-chat"/);
 assert.match(app,/textContent/);
 assert.doesNotMatch(app,/innerHTML\s*=/,"Unsafe HTML injection sink");
 assert.doesNotMatch(html+app,/sb_secret_|service_role|AI_API_KEY/i,"Backend secret identifier leaked into frontend");
+assert.match(edge,/Fail closed: never guess which named secret is the service-role key/);
+assert.match(edge,/parsed\.default && typeof parsed\.default === "string"/);
+assert.doesNotMatch(edge,/Object\.values\(parsed\)/,"Service-role secret selection must not guess an arbitrary key");
 
 // Auth/session privacy regressions: private content is cleared on identity changes,
 // and late responses must not repaint a previous account's conversation.
