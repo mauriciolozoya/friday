@@ -1,6 +1,6 @@
 # F.R.I.D.A.Y. — Security review
 
-Last reviewed: 2026-12-13
+Last reviewed: 2026-12-14
 
 ## Verified controls
 
@@ -19,7 +19,7 @@ Last reviewed: 2026-12-13
 - The frontend JavaScript is served as a separate module under a Content Security Policy that blocks inline scripts and frames; the PWA cache version was bumped to invalidate the older cached shell.
 - The frontend clears private conversation content and invalidates pending UI requests when the authenticated user changes, preventing stale responses from repainting a previous account's chat. Pending busy state is reset on identity changes. Memory creation, editing, deletion, and approval-response UI callbacks also verify the captured session epoch and user ID after asynchronous work before changing private UI state.
 - The gateway includes a native Gemini `generateContent` adapter with a strict free-model allowlist (`gemini-3.8-flash`), disabled-by-default provider selection, and an explicit extra flag before the OpenAI-compatible route can run.
-- GitHub Actions quality checks and CodeQL both passed on commit `c45dd9aa3d6e8003ac23821d7963ee13dc3790db`. Further account-switch race hardening is being rechecked by CI.
+- GitHub Actions quality checks and CodeQL both passed on commit `71d74e33523286a1208f81ddd03746b4469b438d`. The later commits add documentation only.
 - Supabase health checks returned no findings. Security/performance advisors returned only the intentional private-table RLS notice and unused-index information.
 
 ## Migration reproducibility
@@ -27,6 +27,12 @@ Last reviewed: 2026-12-13
 - The two early migration source files were missing from Git although their versions were recorded in Supabase history.
 - Reconstructed baseline SQL files were restored to the development branch using live catalog definitions for tables, constraints, RLS policies and indexes.
 - These are explicitly documented as reconstructions, not byte-for-byte recovery of the original SQL. A disposable-project replay and schema comparison are still required before treating fresh provisioning as fully validated.
+
+## Automatic-memory boundary
+
+- A privacy-first automatic-memory design is documented in `docs/AUTOMATIC_MEMORY_DESIGN.md`.
+- Automatic extraction remains design-only and disabled. No conversation content is sent to a provider for memory extraction, and no proposal table or extraction function has been created.
+- Provider-based extraction requires explicit user opt-in and a separately configured provider secret. A configured API key alone is not consent.
 
 ## Not yet verified
 
