@@ -48,4 +48,4 @@ Pull request #1 is a draft. The `main` branch and GitHub Pages deployment have n
 
 The repository's GitHub Actions workflows run frontend syntax checks, structural/security smoke checks, Supabase Edge Function type checking, and CodeQL analysis. Passing these checks is not a substitute for real account, browser, provider, or penetration testing.
 
-See [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) for verified controls, outstanding tests, and deployment boundaries.
+See [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) for verified controls, outstanding tests, and deployment boundaries. See [docs/AUTOMATIC_MEMORY_DESIGN.md](docs/AUTOMATIC_MEMORY_DESIGN.md) for the privacy-first proposal for future automatic memory.
