@@ -1,0 +1,17 @@
+{
+  "name": "F.R.I.D.A.Y. Personal AI",
+  "short_name": "F.R.I.D.A.Y.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050a12",
+  "theme_color": "#050a12",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
